@@ -1,0 +1,46 @@
+version: "3.9"
+services:
+  frontend:
+    build: ./frontend
+    container_name: iot-frontend
+    ports:
+      - "8081:80"
+    environment:
+      - API_URL=http://backend:8080
+    volumes:
+      - ./frontend/config.js:/usr/share/nginx/html/config.js:ro
+    networks:
+      - iot-network
+    depends_on:
+      - backend
+  backend:
+    build: ./server
+    container_name: iot-backend
+    ports:
+      - "8080:8080"
+    networks:
+      - iot-network
+  gateway:
+    build: ./gateway
+    container_name: iot-gateway
+    environment:
+      - server_url=http://backend:8080/dados
+    ports:
+      - "5683:5683/udp"
+    networks:
+      - iot-network
+    depends_on:
+      - backend
+      - simulator
+  simulator:
+    build: ./simulator
+    container_name: iot-simulator
+    ports:
+      - "5684:5683/udp"
+    environment:
+      - gateway_url=coap://gateway:5683/sensor
+    networks:
+      - iot-network
+networks:
+  iot-network:
+    driver: bridge
